@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safe Gaza Live Bot</title>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #edf5ef;
+  text-align: center;
+  padding: 15px;
+}
+.container {
+  max-width: 500px;
+  margin: auto;
+  background: white;
+  padding: 20px;
+  border-radius: 15px;
+}
+h2 {color: #14532d;}
+button, input, select {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+button {
+  background: #166534;
+  color: white;
+  border: none;
+  font-weight: bold;
+}
+#message {
+  min-height: 90px;
+  padding: 15px;
+  background: #f1f5f1;
+  border-radius: 10px;
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+#status {font-size: 14px; color: #14532d;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>🇵🇸 Safe Gaza Live Bot</h2>
+
+<p>Connect your YouTube account</p>
+
+<input id="clientId"
+placeholder="Paste your Google Client ID">
+
+<button onclick="connect()">Connect YouTube</button>
+
+<p id="status">Not connected</p>
+
+<hr>
+
+<h3>Choose messages</h3>
+
+<select id="category">
+<option value="all">All messages</option>
+<option value="dhikr">Adhkar</option>
+<option value="dua">Duas for Gaza</option>
+<option value="support">Support Safe</option>
+<option value="english">English</option>
+</select>
+
+<div id="message" dir="auto">
+Choose a random message
+</div>
+
+<button onclick="randomMessage()">Random Message</button>
+
+<button onclick="sendMessage()">Send to Safe's Live Chat</button>
+
+</div>
+
+<script>
+
+const VIDEO_ID = "KzdcKpLoAJc";
+
+const messages = {
+
+dhikr: [
+"سبحان الله وبحمده سبحان الله العظيم",
+"أستغفر الله العظيم وأتوب إليه",
+"اللهم صل وسلم على نبينا محمد",
+"لا حول ولا قوة إلا بالله",
+"سبحان الله والحمد لله ولا إله إلا الله والله أكبر",
+"لا إله إلا أنت سبحانك إني كنت من الظالمين",
+"اللهم اغفر لنا وارحمنا",
+"حسبي الله ونعم الوكيل"
+],
+
+dua: [
+"اللهم فرج هم أهل غزة وارحم ضعفهم",
+"اللهم احفظ أهل غزة وآمن خوفهم",
+"اللهم اجعل المطر رحمة على أهل غزة",
+"اللهم أطعم جائعهم وآو مشردهم",
+"اللهم اشف مرضاهم وارحم موتاهم",
+"اللهم كن لأهل غزة عونا ونصيرا",
+"اللهم ارزق أهل غزة الأمن والأمان",
+"اللهم عجل بالفرج يا رب العالمين"
+],
+
+support: [
+"لا تنسوا دعم البث بالإعجاب والاشتراك جزاكم الله خيرا",
+"دعمكم لسيف وأهله يعني لهم الكثير",
+"بارك الله في كل من يدعم هذا البث",
+"جزاكم الله خيرا على دعمكم ومساندتكم"
+],
+
+english: [
+"May Allah protect the people of Gaza",
+"May peace and safety reach Palestine",
+"Please support Safe and his family",
+"Don't forget to like and subscribe",
+"May Allah grant the people of Gaza relief",
+"Thank you everyone for supporting this channel"
+]
+
+};
+
+let token = null;
+let currentMessage = "";
+let previousMessage = "";
+
+function connect() {
+
+const clientId = document.getElementById("clientId").value.trim();
+
+if (!clientId) {
+alert("Please enter your Google Client ID");
+return;
+}
+
+if (!window.google || !google.accounts) {
+alert("Google authorization is still loading. Try again.");
+return;
+}
+
+const client = google.accounts.oauth2.initTokenClient({
+
+client_id: clientId,
+
+scope: "https://www.googleapis.com/auth/youtube.force-ssl",
+
+callback: async (response) => {
+
+if (response.error) {
+document.getElementById("status").textContent =
+"Authorization failed: " + response.error;
+return;
+}
+
+token = response.access_token;
+
+document.getElementById("status").textContent =
+"YouTube connected successfully";
+
+}
+
+});
+
+client.requestAccessToken();
+
+}
+
+function randomMessage() {
+
+const category = document.getElementById("category").value;
+
+let list = category === "all"
+? Object.values(messages).flat()
+: messages[category];
+
+let available = list.filter(x => x !== previousMessage);
+
+if (!available.length) available = list;
+
+currentMessage =
+available[Math.floor(Math.random() * available.length)];
+
+previousMessage = currentMessage;
+
+const box = document.getElementById("message");
+
+box.textContent = currentMessage;
+
+box.dir = /[\u0600-\u06FF]/.test(currentMessage)
+? "rtl" : "auto";
+
+}
+
+async function sendMessage() {
+
+if (!token) {
+alert("Connect your YouTube account first");
+return;
+}
+
+if (!currentMessage) {
+alert("Choose a message first");
+return;
+}
+
+const status = document.getElementById("status");
+
+try {
+
+status.textContent = "Finding Safe's live chat...";
+
+const videoResponse = await fetch(
+"https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id="
++ VIDEO_ID,
+{
+headers: {
+Authorization: "Bearer " + token
+}
+});
+
+const videoData = await videoResponse.json();
+
+if (!videoResponse.ok) {
+throw new Error(videoData.error?.message || "Could not access livestream");
+}
+
+const liveChatId =
+videoData.items?.[0]?.liveStreamingDetails?.activeLiveChatId;
+
+if (!liveChatId) {
+throw new Error("No active live chat found. Check that the stream is live and chat is enabled.");
+}
+
+status.textContent = "Sending message...";
+
+const response = await fetch(
+"https://www.googleapis.com/youtube/v3/liveChat/messages?part=snippet",
+{
+method: "POST",
+headers: {
+Authorization: "Bearer " + token,
+"Content-Type": "application/json"
+},
+body: JSON.stringify({
+snippet: {
+liveChatId: liveChatId,
+type: "textMessageEvent",
+textMessageDetails: {
+messageText: currentMessage
+}
+}
+})
+});
+
+const result = await response.json();
+
+if (!response.ok) {
+throw new Error(result.error?.message || "Message could not be sent");
+}
+
+status.textContent = "Message sent successfully!";
+
+} catch (error) {
+
+status.textContent = "Error: " + error.message;
+
+}
+
+}
+
+randomMessage();
+
+</script>
+</body>
+</html>
