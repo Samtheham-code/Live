@@ -205,16 +205,18 @@ function startQueue() {
   if (timer) return;
 
   generateMessage();
+  sendMessage();
 
   timer = setInterval(() => {
     generateMessage();
-  }, 5 * 60 * 1000);
+    sendMessage();
+  }, 3 * 60 * 1000);
 
   document.getElementById("start").disabled = true;
   document.getElementById("stop").disabled = false;
 
   document.getElementById("status").textContent =
-    "Reminders running — review each suggestion before sending";
+    "Automatic posting is active";
 }
 
 function stopQueue() {
